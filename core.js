@@ -66,7 +66,7 @@
       rows = rows.filter(x => x.d < b.from || x.d > b.to);
       b.rows.forEach((r, i) => rows.push({ id: 'i' + b.batch + '.' + i, d: r[0], h: r[1], c: r[2], n: r[3], a: r[4], src: 'import' }));
     });
-    manual.forEach(m => rows.push({ id: 'm' + m.id, d: m.d, h: '', c: '', n: m.note || '', a: (m.cat === 'income' ? 1 : -1) * Math.abs(+m.amt || 0), src: 'manual', cat: m.cat, mid: m.id, rec: m.rec || null }));
+    manual.forEach(m => rows.push({ id: 'm' + m.id, d: m.d, h: '', c: '', n: m.note || '', a: (m.cat === 'income' || m.kind === 'income' ? 1 : -1) * Math.abs(+m.amt || 0), src: 'manual', cat: m.cat, mid: m.id, rec: m.rec || null }));
     rows.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
     return rows;
   }
@@ -103,21 +103,21 @@
     rows.forEach(x => {
       if (SPECIAL.has(x.k) || x.d < from || x.d > to) return;
       const m = x.d.slice(0, 7), g = grp[x.k] || 'flex';
-      if (g === 'save') return; // money moved to savings is not spending
+      if (g === 'save' || g === 'inc') return; // savings and income are not spending
       sum[x.k] = (sum[x.k] || 0) - x.a;
       byMonth[m] = byMonth[m] || { fixed: 0, flex: 0 };
       byMonth[m][g === 'fixed' ? 'fixed' : 'flex'] -= x.a;
     });
     const cats = st.cats.slice();
     if (sum.other) cats.push({ id: 'other', name: 'Uncategorized', group: 'flex', prio: 'disc', lock: null, rules: [], virtual: true });
-    const out = cats.map(c => ({ c, avg: c.group === 'save' ? 0 : (sum[c.id] || 0) / months, limit: 0, cut: false }));
+    const out = cats.map(c => ({ c, avg: c.group === 'save' || c.group === 'inc' ? 0 : (sum[c.id] || 0) / months, limit: 0, cut: false }));
     const lockOf = c => (c.lock === null || c.lock === undefined || c.lock === '' ? null : +c.lock);
     let fixed = 0, save = 0, lockedFlex = 0;
     out.forEach(o => {
       const L = lockOf(o.c);
       if (o.c.group === 'save') { o.limit = L || 0; save += o.limit; }
       else if (o.c.group === 'fixed') { o.limit = L !== null ? L : ceil5(o.avg); fixed += o.limit; }
-      else if (L !== null) { o.limit = L; lockedFlex += L; }
+      else if (o.c.group === 'flex' && L !== null) { o.limit = L; lockedFlex += L; }
     });
     const free = out.filter(o => o.c.group === 'flex' && lockOf(o.c) === null);
     const room = st.salary - save - fixed - st.cushion - lockedFlex;
