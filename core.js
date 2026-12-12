@@ -54,8 +54,10 @@
     // Last resort: a row whose category is one of our own category names (e.g. a file this planner exported).
     return row => { for (const x of all) if (ruleHits(x.r, row)) return x.id; return byName[low(row[2])] || 'other'; };
   }
-  // Income, savings transfers and investments are never expenses: salary and savings are set by hand.
-  const isSkipped = row => row[4] >= 0 || low(row[1]) === 'savings' || low(row[1]) === 'income' || low(row[2]) === 'investments';
+  // Money coming in is income; savings transfers and investments are not spending.
+  const special = row => row[4] >= 0 ? 'income' : (low(row[1]) === 'savings' || low(row[1]) === 'income' || low(row[2]) === 'investments') ? 'skip' : null;
+  const isSkipped = row => !!special(row);
+  const SPECIAL = new Set(['skip', 'income']);
 
   // Merge base rows, imported batches (each replaces its own date range) and manual entries.
   function assemble(base, imports, manual) {
@@ -64,7 +66,7 @@
       rows = rows.filter(x => x.d < b.from || x.d > b.to);
       b.rows.forEach((r, i) => rows.push({ id: 'i' + b.batch + '.' + i, d: r[0], h: r[1], c: r[2], n: r[3], a: r[4], src: 'import' }));
     });
-    manual.forEach(m => rows.push({ id: 'm' + m.id, d: m.d, h: '', c: '', n: m.note || '', a: -Math.abs(+m.amt || 0), src: 'manual', cat: m.cat, mid: m.id }));
+    manual.forEach(m => rows.push({ id: 'm' + m.id, d: m.d, h: '', c: '', n: m.note || '', a: (m.cat === 'income' ? 1 : -1) * Math.abs(+m.amt || 0), src: 'manual', cat: m.cat, mid: m.id, rec: m.rec || null }));
     rows.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
     return rows;
   }
@@ -73,9 +75,9 @@
     const match = buildMatcher(cats), ids = new Set(cats.map(c => c.id));
     rows.forEach(x => {
       const row = [x.d, x.h, x.c, x.n, x.a];
-      x.auto = x.src === 'manual' ? null : isSkipped(row) ? 'skip' : match(row);
+      x.auto = x.src === 'manual' ? null : special(row) || match(row);
       let k = overrides[x.id] || (x.src === 'manual' ? x.cat : null);
-      if (k && k !== 'skip' && !ids.has(k)) k = null;
+      if (k && !SPECIAL.has(k) && !ids.has(k)) k = null;
       x.k = k || x.auto || 'other';
     });
     return rows;
@@ -99,9 +101,10 @@
     const grp = {}; st.cats.forEach(c => (grp[c.id] = c.group));
     grp.other = 'flex';
     rows.forEach(x => {
-      if (x.k === 'skip' || x.d < from || x.d > to) return;
-      sum[x.k] = (sum[x.k] || 0) - x.a;
+      if (SPECIAL.has(x.k) || x.d < from || x.d > to) return;
       const m = x.d.slice(0, 7), g = grp[x.k] || 'flex';
+      if (g === 'save') return; // money moved to savings is not spending
+      sum[x.k] = (sum[x.k] || 0) - x.a;
       byMonth[m] = byMonth[m] || { fixed: 0, flex: 0 };
       byMonth[m][g === 'fixed' ? 'fixed' : 'flex'] -= x.a;
     });

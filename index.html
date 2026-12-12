@@ -95,9 +95,15 @@ main{max-width:1240px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-ri
 .lab{font-size:13px;font-weight:600;color:var(--mut);margin:0 0 2px}
 @media(max-width:900px){.mgrid{grid-template-columns:minmax(0,1fr)}}
 </style>
+<div class="draft" id="draftbar" hidden>
+  <p>This plan is locked, so it stays as it was. Save your changes as a new plan, or discard them.</p>
+  <input id="draftname" aria-label="Name for the new plan" maxlength="40">
+  <button type="button" class="pri" id="draftsave">Save as new plan</button><button type="button" id="draftdrop">Discard changes</button>
+</div>
 <section class="view" id="v-month" aria-label="This month">
   <div class="mhead"><div><p class="note" id="m-sub"></p><h2 id="m-title">This month</h2></div></div>
   <div class="panel mcard" id="m-card"></div>
+  <div class="panel" id="m-up" hidden></div>
   <div class="mgrid"><div><p class="lab">Flexible spending</p><div id="m-flex"></div></div><div><p class="lab">Fixed costs</p><div id="m-fixed"></div></div></div>
 </section>
 
@@ -160,11 +166,6 @@ tfoot td{font-weight:600;border-bottom:0;border-top:1px solid var(--mut)}
     <div class="row2"><button type="button" id="p-new">Save as new plan</button><button type="button" id="p-rename">Rename</button><button type="button" id="p-lock">Lock</button><button type="button" id="p-del" class="warn">Delete</button></div>
   </div>
   <p class="msg" id="planmsg"></p>
-  <div class="draft" id="draftbar" hidden>
-    <p>This plan is locked, so it stays as it was. Save your changes as a new plan, or discard them.</p>
-    <input id="draftname" aria-label="Name for the new plan" maxlength="40">
-    <button type="button" class="pri" id="draftsave">Save as new plan</button><button type="button" id="draftdrop">Discard changes</button>
-  </div>
   <div class="range">
     <div class="chips" id="chips"><button type="button" data-p="3">Last 3 mo</button><button type="button" data-p="4">Last 4 mo</button><button type="button" data-p="6">Last 6 mo</button><button type="button" data-p="12">Last 12 mo</button><button type="button" data-p="ytd">This year</button><button type="button" data-p="all">All data</button></div>
     <div class="dates"><label>From<input type="date" id="from"></label><label>To<input type="date" id="to"></label></div>
@@ -174,6 +175,7 @@ tfoot td{font-weight:600;border-bottom:0;border-top:1px solid var(--mut)}
     <aside class="panel" aria-label="Income and targets">
       <h3>Income and targets</h3>
       <label>Monthly salary<input id="salary" inputmode="decimal" type="number" min="0" step="50"></label>
+      <label class="chk"><input type="checkbox" id="salrec"><span>Use my recurring income <b id="salrecv"></b></span></label>
       <label>Cushion to keep each month<input id="cushion" inputmode="decimal" type="number" min="0" step="50"></label>
       <div><div class="rng"><span>Deepest cut to discretionary spending</span><b id="cutv"></b></div><input type="range" id="maxcut" min="0" max="90" step="5" aria-label="Deepest cut to discretionary spending"></div>
       <p class="note no-print">Fixed costs stay at their average, rounded up. If the money left after savings, fixed costs and your cushion runs short, discretionary categories are trimmed first, then essentials. A limit you set by hand never moves. The cushion is money left unassigned each month for surprises.</p>
@@ -208,18 +210,23 @@ tfoot td{font-weight:600;border-bottom:0;border-top:1px solid var(--mut)}
   <div class="tools2">
     <div class="drop" id="drop">
       <h3 style="font-size:20px">Import a Buddy export</h3>
-      <p class="note">Choose or drop a CSV export. It replaces imported data between its first and last date, and drops expenses you logged here that it already contains.</p>
+      <p class="note">Choose or drop a CSV export. It replaces imported data between its first and last date, and drops entries you logged here that it already contains. Your edits to imported entries are kept.</p>
       <input type="file" id="file" accept=".csv,text/csv,text/plain" aria-label="CSV file" style="padding:9px">
       <div id="impmsg" class="msg"></div>
       <div class="imps" id="imps"></div>
     </div>
     <div class="drop" style="border-style:solid">
-      <h3 style="font-size:20px">Log an expense</h3>
-      <p class="note">Each expense you log is checked against its limit, and you get an alert if it’s close or over.</p>
-      <button type="button" class="pri" id="addbtn">Add expense</button>
+      <h3 style="font-size:20px">Log money in or out</h3>
+      <p class="note">Add an expense, income or saving. Expenses are checked against their limit, and you get an alert if one is close or over. Set Repeat for anything that comes back on a schedule.</p>
+      <div class="row2"><button type="button" class="pri" id="addbtn">Add entry</button><button type="button" id="recadd">Add recurring</button></div>
     </div>
   </div>
   <div>
+    <div class="th"><h3 style="font-size:22px">Recurring</h3><span class="note num" id="rectot"></span></div>
+    <div id="reclist"></div>
+  </div>
+  <div>
+    <h3 style="font-size:22px;margin-bottom:10px">Transactions</h3>
     <div class="chips" id="txr" style="margin-bottom:10px"><button type="button" data-r="month">This month</button><button type="button" data-r="last">Last month</button><button type="button" data-r="plan">Plan period</button><button type="button" data-r="all">All</button></div>
     <div class="filt"><label>Search notes<input id="q" type="search" placeholder="e.g. Costco"></label><label>Category<select id="fc"></select></label></div>
     <p class="msg mut" id="txsum" style="margin-top:10px"></p>
@@ -292,6 +299,12 @@ tfoot td{font-weight:600;border-bottom:0;border-top:1px solid var(--mut)}
       <p class="note">Your data stays on this device. Nothing is sent anywhere. Each device keeps its own copy, so use Back up and Restore to move it between your phone and laptop.</p>
     </div>
   </div>
+  <div class="cmw">
+    <div class="sec-h"><h3 style="font-size:24px">Categories</h3><span class="note" id="cm-note"></span></div>
+    <div class="cmcols"><div><p class="lab">Fixed costs</p><div class="sets cm" id="cm-fixed"></div></div><div><p class="lab">Flexible spending</p><div class="sets cm" id="cm-flex"></div></div><div><p class="lab">Savings</p><div class="sets cm" id="cm-save"></div></div></div>
+    <div class="cmadd"><label>New category<input id="cm-name" maxlength="40" placeholder="e.g. Pet care"></label><label>List<select id="cm-group"><option value="flex">Flexible spending</option><option value="fixed">Fixed costs</option><option value="save">Savings</option></select></label><button type="button" class="pri" id="cm-add">Add category</button></div>
+    <p class="note">Rename a category by typing over its name. Its limit, rules and transactions stay with it. Deleting a category moves its transactions to Uncategorized, where you can move them in Spending.</p>
+  </div>
   <input type="file" id="d-file" accept=".json,application/json,text/plain" hidden>
 </section>
 </main>
@@ -336,12 +349,15 @@ dialog::backdrop{background:rgba(10,10,20,.45)}
 <div class="toast" id="toast" role="status" aria-live="polite"><b id="t-title"></b><span id="t-body"></span><button type="button" id="t-act" hidden></button></div>
 
 <dialog id="xdlg"><form class="dlg" id="xform" method="dialog">
-  <div class="acts"><h3 id="x-title">Add expense</h3><button type="button" id="x-close">Cancel</button></div>
+  <div class="acts"><h3 id="x-title">Add entry</h3><button type="button" id="x-close">Cancel</button></div>
+  <div class="seg seg3" id="x-kind" role="group" aria-label="Kind"><button type="button" data-k="expense">Expense</button><button type="button" data-k="income">Income</button><button type="button" data-k="saving">Saving</button></div>
   <input class="amt-in" id="x-amt" inputmode="decimal" placeholder="$0" aria-label="Amount" autocomplete="off">
   <div class="pick" id="x-cats" role="group" aria-label="Category"></div>
-  <div class="f2"><label>Date<input type="date" id="x-date" required></label><label>Note<input id="x-note" maxlength="80" placeholder="Costco, lunch…"></label></div>
+  <div class="f2"><label><span id="x-dlab">Date</span><input type="date" id="x-date"></label><label>Note<input id="x-note" maxlength="80" placeholder="Costco, rent, paycheck…"></label></div>
+  <div class="f2" id="x-repw"><label>Repeat<select id="x-rep"><option value="">Doesn’t repeat</option><option value="weekly">Every week</option><option value="biweekly">Every 2 weeks</option><option value="monthly">Every month</option><option value="quarterly">Every 3 months</option><option value="yearly">Every year</option></select></label><label id="x-endw">Ends (optional)<input type="date" id="x-end"></label></div>
+  <p class="note" id="x-info"></p>
   <p class="msg" id="x-msg" style="color:var(--bad)"></p>
-  <div class="acts"><button type="button" class="warn" id="x-del">Delete</button><button class="pri" type="submit" style="flex:1">Save</button></div>
+  <div class="acts"><div><button type="button" class="warn" id="x-del">Delete</button><button type="button" id="x-reset">Undo my edits</button></div><button class="pri" type="submit" style="flex:1">Save</button></div>
 </form></dialog>
 <dialog id="dlg"><form class="dlg" id="dform" method="dialog">
   <h3 id="dtitle">Edit category</h3>
@@ -383,6 +399,26 @@ dialog::backdrop{background:rgba(10,10,20,.45)}
 }
 </style>
 
+<style>
+.chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px}
+.chk input{width:20px;height:20px;min-height:20px;margin:0;accent-color:var(--ink)}
+.seg3{grid-template-columns:repeat(3,1fr)}
+#x-repw[hidden],#x-cats[hidden],#x-del[hidden],#x-reset[hidden]{display:none}
+.uprow{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.uprow:last-child{border-bottom:0}
+.recrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;width:100%;padding:11px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left;font-weight:400;min-height:0}
+.recrow small{font-size:13px}
+.cmw{display:grid;gap:12px}
+.cmcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+.cmcols>div{display:grid;gap:8px}
+.sets.cm>div{display:grid;grid-template-columns:minmax(0,1fr) 120px auto;gap:8px;align-items:center;padding:8px 0}
+.sets.cm select{font-size:14px;padding:0 6px}
+.sets.cm button{min-height:40px;padding:0 10px;font-size:13px}
+.cmadd{display:grid;grid-template-columns:minmax(0,1fr) 180px auto;gap:10px;align-items:end}
+@media(max-width:1000px){.cmcols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.cmadd{grid-template-columns:minmax(0,1fr)}.sets.cm>div{grid-template-columns:minmax(0,1fr) 108px auto}}
+</style>
+
 <script src="core.js"></script>
 <script src="xlsxw.js"></script>
 <script>
@@ -410,10 +446,10 @@ const showModal = d => { if (d.showModal) d.showModal(); else d.setAttribute('op
 const KEY = 'budgetApp.v1';
 const ALERTS = { on: true, how: 'both', warn: true, warnPct: 80, over: true, repeat: false, pace: false, pacePts: 20, total: true, totalPct: 90, fixed: false, muted: {} };
 const normSet = d => { const s = Object.assign(clone(B.DEFAULTS), { period: { p: '12' } }, clone(d || {})); s.cats = d && Array.isArray(d.cats) ? clone(d.cats) : clone(B.DEFAULTS.cats); return s; };
-const fresh = () => ({ v: 1, data: { imports: [], manual: [], ov: {} }, plans: { main: { name: 'My plan', locked: false, created: Date.now(), set: normSet(null) } }, active: 'main', al: clone(ALERTS), sent: {} });
+const fresh = () => ({ v: 1, data: { imports: [], manual: [], ov: {}, ed: {}, rec: [] }, plans: { main: { name: 'My plan', locked: false, created: Date.now(), set: normSet(null) } }, active: 'main', al: clone(ALERTS), sent: {} });
 function normalize(a) {
   if (!a || typeof a !== 'object' || !a.plans || !Object.keys(a.plans).length) a = fresh();
-  a.data = Object.assign({ imports: [], manual: [], ov: {} }, a.data || {});
+  a.data = Object.assign({ imports: [], manual: [], ov: {}, ed: {}, rec: [] }, a.data || {});
   a.al = Object.assign(clone(ALERTS), a.al || {}); a.al.muted = a.al.muted || {}; a.sent = a.sent || {};
   Object.values(a.plans).forEach(p => { p.set = normSet(p.set); });
   if (!a.plans[a.active]) a.active = Object.keys(a.plans)[0];
@@ -440,7 +476,7 @@ function persist(kind) {
 /* ---------- undo / redo ---------- */
 let hist = [], hi = 0, lastKey = '', lastAt = 0;
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent), K_UNDO = MAC ? '⌘Z' : 'Ctrl+Z', K_REDO = MAC ? '⌘⇧Z' : 'Ctrl+Y';
-const snapOf = () => ({ set: clone(S.set), imports: APP.data.imports.slice(), manual: clone(APP.data.manual), ov: clone(APP.data.ov) });
+const snapOf = () => ({ set: clone(S.set), imports: APP.data.imports.slice(), manual: clone(APP.data.manual), ov: clone(APP.data.ov), ed: clone(APP.data.ed), rec: clone(APP.data.rec) });
 function updUndo() {
   $('undo').disabled = hi === 0; $('redo').disabled = hi >= hist.length - 1;
   $('undo').title = hi > 0 ? `Undo: ${hist[hi].label} (${K_UNDO})` : `Nothing to undo (${K_UNDO})`;
@@ -455,7 +491,7 @@ function changed(label, kind, key) {
 }
 function restore(i, verb, label) {
   const s = hist[i].snap; hi = i; lastKey = '';
-  S.set = clone(s.set); APP.data.imports = s.imports.slice(); APP.data.manual = clone(s.manual); APP.data.ov = clone(s.ov);
+  S.set = clone(s.set); APP.data.imports = s.imports.slice(); APP.data.manual = clone(s.manual); APP.data.ov = clone(s.ov); APP.data.ed = clone(s.ed || {}); APP.data.rec = clone(s.rec || []);
   if (plan().locked) { draft = JSON.stringify(S.set) !== JSON.stringify(plan().set); showDraft(); } else plan().set = clone(S.set);
   settle(ym(today())); recalc(); updUndo(); clearTimeout(wtimer); writeStore(); idle(); toast(`${verb}: ${label}`);
 }
@@ -490,16 +526,60 @@ function preset(p) {
   return [iso(new Date(end.getFullYear(), end.getMonth() - (+p) + 1, 1)), iso(end)];
 }
 const periodRange = per => per && per.from && per.to ? [per.from, per.to] : preset((per && per.p) || '12');
+/* Recurring schedules turn into entries on their dates. */
+const PER = { weekly: 52 / 12, biweekly: 26 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12 };
+const FREQ = { weekly: 'every week', biweekly: 'every 2 weeks', monthly: 'every month', quarterly: 'every 3 months', yearly: 'every year' };
+const addDays = (d, n) => iso(new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10) + n));
+const addMonths = (d, n) => { const y = +d.slice(0, 4), m = +d.slice(5, 7) - 1 + n, day = +d.slice(8, 10), last = new Date(y, m + 1, 0).getDate(); return iso(new Date(y, m, Math.min(day, last))); };
+const occ = (r, i) => r.freq === 'weekly' ? addDays(r.start, 7 * i) : r.freq === 'biweekly' ? addDays(r.start, 14 * i) : addMonths(r.start, i * (r.freq === 'quarterly' ? 3 : r.freq === 'yearly' ? 12 : 1));
+const nextOcc = (r, i) => { const d = occ(r, i === undefined ? r.done || 0 : i); return r.end && d > r.end ? null : d; };
+const monthlyOf = (kind, cat) => APP.data.rec.filter(r => r.kind === kind && (!cat || r.cat === cat) && (!r.end || r.end >= today())).reduce((s, r) => s + r.amt * (PER[r.freq] || 0), 0);
+function generate() {
+  const t = today(); let n = 0;
+  APP.data.rec.forEach(r => { for (let g = 0; g < 1000; g++) { const d = nextOcc(r); if (!d || d > t) break; APP.data.manual.push({ id: uid('m') + n, d, amt: r.amt, cat: r.kind === 'income' ? 'income' : r.cat, note: r.note || '', at: Date.now(), rec: r.id }); r.done = (r.done || 0) + 1; n++; } });
+  return n;
+}
+function upcoming(m) {
+  const t = today(), end = m + '-31', out = [];
+  APP.data.rec.forEach(r => { for (let i = r.done || 0, g = 0; g < 60; i++, g++) { const d = nextOcc(r, i); if (!d || d > end) break; if (d > t) out.push({ d, r }); } });
+  return out.sort((a, b) => a.d < b.d ? -1 : 1);
+}
+// The plan as the numbers see it: salary and savings can come from recurring entries.
+function effSet() {
+  const s = Object.assign({}, S.set);
+  if (S.set.salarySrc === 'rec') s.salary = Math.round(monthlyOf('income'));
+  s.cats = S.set.cats.map(c => c.group === 'save' && c.fromRec ? Object.assign({}, c, { lock: Math.round(monthlyOf('saving', c.id)) }) : c);
+  return s;
+}
+// Edits to imported rows are keyed by the row's own content, so they survive importing the same file again.
+function buildRows() {
+  const raw = B.assemble([], APP.data.imports, APP.data.manual), ed = APP.data.ed || {}, ov = Object.assign({}, APP.data.ov), seen = {}, rows = [];
+  raw.forEach(x => {
+    if (x.src !== 'manual') {
+      const base = x.d + '|' + x.a + '|' + x.h + '|' + x.c + '|' + x.n, n = seen[base] = (seen[base] || 0) + 1, e = ed[x.ek = base + '#' + n];
+      if (e) { if (e.del) return; x.edited = true; x.oa = x.a; if (e.d) x.d = e.d; if (e.note !== undefined) x.n = e.note; if (e.amt !== undefined) x.ea = e.amt; if (e.cat) ov[x.id] = e.cat; }
+    }
+    rows.push(x);
+  });
+  rows.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
+  B.categorize(rows, S.set.cats, ov);
+  rows.forEach(x => { if (x.ea !== undefined) x.a = (x.k === 'income' ? 1 : x.k === 'skip' ? (Math.sign(x.oa) || -1) : -1) * Math.abs(x.ea); });
+  return rows;
+}
+let E = null;
 function recalc() {
-  ROWS = B.categorize(B.assemble([], APP.data.imports, APP.data.manual), S.set.cats, APP.data.ov);
+  ROWS = buildRows(); E = effSet();
   [from, to] = periodRange(S.set.period);
-  R = B.compute(S.set, ROWS, from, to);
+  R = B.compute(E, ROWS, from, to);
   render();
 }
-const catName = id => id === 'skip' ? 'Not an expense' : id === 'other' ? 'Uncategorized' : (S.set.cats.find(c => c.id === id) || {}).name || 'Uncategorized';
+const catName = id => id === 'skip' ? 'Not an expense' : id === 'income' ? 'Income' : id === 'other' ? 'Uncategorized' : (S.set.cats.find(c => c.id === id) || {}).name || 'Uncategorized';
 const expenseCats = () => S.set.cats.filter(c => c.group !== 'save');
+const saveCats = () => S.set.cats.filter(c => c.group === 'save');
+const recName = r => r.note || (r.kind === 'income' ? 'Income' : catName(r.cat));
 const limitsNow = () => R.out.filter(o => o.c.group !== 'save').map(o => ({ id: o.c.id, name: o.c.name, group: o.c.group, limit: o.limit }));
-function spentIn(m) { const s = {}; ROWS.forEach(x => { if (x.k !== 'skip' && x.d.slice(0, 7) === m) s[x.k] = (s[x.k] || 0) - x.a; }); return s; }
+function spentIn(m) { const s = {}, sv = new Set(saveCats().map(c => c.id)); ROWS.forEach(x => { if (x.k !== 'skip' && x.k !== 'income' && !sv.has(x.k) && x.d.slice(0, 7) === m) s[x.k] = (s[x.k] || 0) - x.a; }); return s; }
+function flowIn(m) { let inc = 0, sav = 0; const sv = new Set(saveCats().map(c => c.id)); ROWS.forEach(x => { if (x.d.slice(0, 7) !== m) return; if (x.k === 'income') inc += x.a; else if (sv.has(x.k)) sav -= x.a; }); return { inc, sav }; }
 
 /* ---------- alerts ---------- */
 let reg = null;
@@ -559,7 +639,7 @@ function go(v) {
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 function render() {
   if (!R) return;
-  $('setup').hidden = !(ROWS.length === 0 && !(S.set.salary > 0));
+  $('setup').hidden = !(ROWS.length === 0 && !(E.salary > 0)); showDraft();
   if (view === 'month') renderMonth(); else if (view === 'plan') renderPlan(); else if (view === 'tx') renderTx(); else renderSettings();
 }
 
@@ -571,7 +651,7 @@ function catRow(c, s) {
   return `<button type="button" class="cat" data-cat="${esc(c.id)}"><span class="nm">${esc(c.name)}${flag}</span><span class="num">${c.limit ? `${money(s)} <span class="mut">of ${money(c.limit)}</span>` : s ? money(s) : '<span class="mut">No limit</span>'}</span><span class="track" aria-hidden="true"><b style="width:${w.toFixed(1)}%;background:${barColor(lv, c.group)}"></b></span><span class="mut sub">${c.limit ? (s > c.limit ? `${money(s - c.limit)} over` : `${money(c.limit - s)} left`) : ''}</span><span class="mut sub num">${c.limit ? Math.round(100 * s / c.limit) + '%' : ''}</span></button>`;
 }
 function renderMonth() {
-  const m = ym(today()), sp = spentIn(m), left = daysLeft(m), L = limitsNow();
+  const m = ym(today()), sp = spentIn(m), fl0 = flowIn(m), left = daysLeft(m), L = limitsNow();
   $('m-title').textContent = monthLong(m); $('m-sub').textContent = `${left} day${left === 1 ? '' : 's'} left · limits from “${plan().name}”${draft ? ' (unsaved changes)' : ''}`;
   const fl = L.filter(c => c.group === 'flex'), fx = L.filter(c => c.group === 'fixed');
   const fLim = fl.reduce((a, c) => a + c.limit, 0), fSp = fl.reduce((a, c) => a + (sp[c.id] || 0), 0), xLim = fx.reduce((a, c) => a + c.limit, 0), xSp = fx.reduce((a, c) => a + (sp[c.id] || 0), 0);
@@ -579,7 +659,11 @@ function renderMonth() {
   $('m-card').innerHTML = `<span class="note">Flexible spending this month</span><div><span class="big serif">${money(fSp)}</span> <span class="mut num">of ${money(fLim)}</span></div>
     <div class="track" aria-hidden="true"><b style="width:${Math.min(100, 100 * r).toFixed(1)}%;background:${barColor(lv, 'flex')}"></b></div>
     <span class="sub">${fLim ? (fSp > fLim ? `<b class="dn">${money(fSp - fLim)} over</b> your flexible limits.` : `<b>${money(fLim - fSp)} left</b>, about ${money(perDay)} a day for ${left} day${left === 1 ? '' : 's'}.`) : 'Your limits appear once you have spending history and a salary in Plan.'}</span>
-    <span class="mut sub">Fixed costs so far: ${money(xSp)} of ${money(xLim)}${sp.other ? ` · Uncategorized: ${money(sp.other)}` : ''}</span>`;
+    <span class="mut sub">Fixed costs so far: ${money(xSp)} of ${money(xLim)}${sp.other ? ` · Uncategorized: ${money(sp.other)}` : ''}</span>
+    <span class="mut sub">Income this month: ${money(fl0.inc)} · Saved: ${money(fl0.sav)}${R.save ? ` of ${money(R.save)}` : ''}</span>`;
+  const up = upcoming(m);
+  $('m-up').hidden = !up.length;
+  $('m-up').innerHTML = '<h3>Coming up this month</h3>' + up.slice(0, 12).map(u => `<div class="uprow"><span class="mut num" style="text-align:left">${esc(nice(u.d).replace(/, \d{4}$/, ''))}</span><span>${esc(recName(u.r))}</span><b class="num ${u.r.kind === 'income' ? 'up' : ''}">${u.r.kind === 'income' ? '+' : ''}${cents(u.r.amt)}</b></div>`).join('');
   const sortRows = list => list.slice().sort((a, b) => (b.limit ? (sp[b.id] || 0) / b.limit : -1) - (a.limit ? (sp[a.id] || 0) / a.limit : -1));
   $('m-flex').innerHTML = sortRows(fl).map(c => catRow(c, sp[c.id] || 0)).join('');
   $('m-fixed').innerHTML = sortRows(fx).map(c => catRow(c, sp[c.id] || 0)).join('');
@@ -641,9 +725,11 @@ $('from').addEventListener('change', dateChange); $('to').addEventListener('chan
 function monthsList() { const out = []; let m = from.slice(0, 7); const e = to.slice(0, 7); for (;;) { out.push(m); if (m >= e || out.length > 240) break; m = shiftMonth(m, 1); } return out; }
 function renderPlan() {
   renderPlans(); showDraft();
-  const st = S.set, per = st.period || {}, mo = R.months, moTxt = Number.isInteger(mo) ? mo + (mo === 1 ? ' month' : ' months') : mo.toFixed(1) + ' months';
+  const st = E, per = S.set.period || {}, mo = R.months, moTxt = Number.isInteger(mo) ? mo + (mo === 1 ? ' month' : ' months') : mo.toFixed(1) + ' months';
   document.querySelectorAll('#chips button').forEach(b => b.setAttribute('aria-pressed', !per.from && (per.p || '12') === b.dataset.p));
   $('from').value = from; $('to').value = to;
+  const recInc = Math.round(monthlyOf('income')), useRec = S.set.salarySrc === 'rec';
+  $('salrec').checked = useRec; $('salrecv').textContent = recInc ? `(${money(recInc)} a month)` : '(none set up yet)'; $('salrec').disabled = !recInc && !useRec; $('salary').disabled = useRec;
   if (document.activeElement !== $('salary')) $('salary').value = st.salary || '';
   if (document.activeElement !== $('cushion')) $('cushion').value = st.cushion;
   $('maxcut').value = st.maxCut; $('cutv').textContent = st.maxCut + '%';
@@ -670,7 +756,7 @@ function table(g, title, col) {
   const rows = R.out.filter(o => o.c.group === g), save = g === 'save';
   const body = rows.map(o => {
     const d = o.limit - o.avg, mx = Math.max(o.avg, o.limit, 1), sub = g === 'flex' ? (o.c.virtual ? 'Recategorize these in Spending' : o.c.prio === 'disc' ? 'Discretionary' : 'Essential') : '';
-    return `<tr class="row" tabindex="0" data-id="${esc(o.c.id)}"><td>${esc(o.c.name)}${sub ? `<span class="tag">${sub}</span>` : ''}${save ? '' : `<div class="mini" aria-hidden="true"><b style="width:${(100 * o.avg / mx).toFixed(1)}%;background:var(${col});opacity:.3"></b><b style="width:${(100 * o.limit / mx).toFixed(1)}%;background:var(${col});height:2px;top:1px"></b></div>`}</td>${save ? '' : `<td class="num">${money(o.avg)}</td>`}<td class="num"><b>${money(o.limit)}</b>${isSet(o.c) ? '<span class="set">set</span>' : ''}</td>${save ? '' : `<td class="num ${Math.abs(d) < 1 ? 'mut' : d < 0 ? 'dn' : 'up'}">${signed(d)}</td>`}</tr>`;
+    return `<tr class="row" tabindex="0" data-id="${esc(o.c.id)}"><td>${esc(o.c.name)}${sub ? `<span class="tag">${sub}</span>` : ''}${save ? '' : `<div class="mini" aria-hidden="true"><b style="width:${(100 * o.avg / mx).toFixed(1)}%;background:var(${col});opacity:.3"></b><b style="width:${(100 * o.limit / mx).toFixed(1)}%;background:var(${col});height:2px;top:1px"></b></div>`}</td>${save ? '' : `<td class="num">${money(o.avg)}</td>`}<td class="num"><b>${money(o.limit)}</b>${o.c.fromRec ? '<span class="set">recurring</span>' : isSet(o.c) && !save ? '<span class="set">set</span>' : ''}</td>${save ? '' : `<td class="num ${Math.abs(d) < 1 ? 'mut' : d < 0 ? 'dn' : 'up'}">${signed(d)}</td>`}</tr>`;
   }).join('');
   const sA = rows.reduce((s, o) => s + o.avg, 0), sL = rows.reduce((s, o) => s + o.limit, 0);
   $('t-' + g).innerHTML = `<div class="th"><h3><i style="background:var(${col})"></i>${title}</h3><button type="button" data-add="${g}">Add ${save ? 'savings' : 'category'}</button></div><table><thead><tr><th>Category</th>${save ? '' : '<th class="num">Average</th>'}<th class="num">${save ? 'Per month' : 'Limit'}</th>${save ? '' : '<th class="num">vs avg</th>'}</tr></thead><tbody>${body}</tbody><tfoot><tr><td>Total</td>${save ? '' : `<td class="num">${money(sA)}</td>`}<td class="num">${money(sL)}</td>${save ? '' : `<td class="num">${signed(sL - sA)}</td>`}</tr></tfoot></table>`;
@@ -684,6 +770,7 @@ $('v-plan').addEventListener('click', e => {
 $('v-plan').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('tr.row')) e.target.click(); });
 const numIn = (id, key, label) => $(id).addEventListener('input', () => { const v = parseFloat($(id).value); if (v >= 0) { S.set[key] = v; changed(label, 'set', key); recalc(); } });
 numIn('salary', 'salary', 'Change salary'); numIn('cushion', 'cushion', 'Change cushion');
+$('salrec').addEventListener('change', () => { S.set.salarySrc = $('salrec').checked ? 'rec' : 'manual'; changed('Change salary source', 'set'); recalc(); });
 $('maxcut').addEventListener('input', () => { S.set.maxCut = +$('maxcut').value; changed('Change deepest cut', 'set', 'maxcut'); recalc(); });
 
 const svg = $('trendsvg'), tip = $('tip');
@@ -720,19 +807,20 @@ const trendObserver = new ResizeObserver(() => drawTrend()); trendObserver.obser
 /* ---------- category editor ---------- */
 const dlg = $('dlg'); let edit = null;
 function openDlg(id, group) {
-  const c = id ? S.set.cats.find(x => x.id === id) : { id: null, name: '', group: group || 'flex', prio: group === 'flex' ? 'disc' : 'ess', lock: group === 'save' ? 0 : null, rules: [] };
+  const c = id ? S.set.cats.find(x => x.id === id) : { id: null, name: '', group: group || 'flex', prio: group === 'flex' ? 'disc' : 'ess', lock: group === 'save' ? '' : null, rules: [] };
   if (!c) return; edit = clone(c);
   $('dtitle').textContent = id ? 'Edit ' + c.name : group === 'save' ? 'Add savings' : 'Add a category';
   $('dname').value = edit.name; $('dgroup').value = edit.group; $('dprio').value = edit.prio || 'ess';
-  $('dmode').value = isSet(edit) ? 'set' : 'auto'; $('damt').value = isSet(edit) ? edit.lock : '';
+  $('dmode').value = edit.group === 'save' ? (edit.fromRec ? 'auto' : 'set') : isSet(edit) ? 'set' : 'auto'; $('damt').value = isSet(edit) && !edit.fromRec ? edit.lock : '';
   $('rcat').innerHTML = '<option value="">Any category</option>' + [...new Set(ROWS.filter(x => x.c).map(x => x.c))].sort().map(c => `<option>${esc(c)}</option>`).join('');
   $('rkw').value = ''; $('ddel').style.visibility = id ? 'visible' : 'hidden'; $('ddel').textContent = 'Delete'; delete $('ddel').dataset.sure;
   dlgState(); showModal(dlg);
 }
 function dlgState() {
   const g = $('dgroup').value, save = g === 'save';
-  $('dprio-l').style.display = g === 'flex' ? '' : 'none'; $('dmode-l').style.display = save ? 'none' : '';
-  $('damt-l').style.display = save || $('dmode').value === 'set' ? '' : 'none'; $('drules-w').style.display = save ? 'none' : 'grid';
+  $('dprio-l').style.display = g === 'flex' ? '' : 'none';
+  $('dmode').querySelector('option[value=auto]').textContent = save ? `From recurring savings (${money(edit.id ? monthlyOf('saving', edit.id) : 0)} a month)` : 'Suggest from average';
+  $('damt-l').style.display = $('dmode').value === 'set' ? '' : 'none'; $('drules-w').style.display = save ? 'none' : 'grid';
   $('drules').innerHTML = (edit.rules || []).map((r, i) => `<span>${esc([r.cat || 'Any category', r.kw ? 'note has “' + r.kw + '”' : ''].filter(Boolean).join(', '))}<button type="button" data-ri="${i}" aria-label="Remove rule">×</button></span>`).join('') || '<span class="note">Nothing yet. Add a rule below, or move transactions here in Spending.</span>';
   if (edit.id) { const o = R.out.find(o => o.c.id === edit.id); const n = ROWS.filter(x => x.k === edit.id && x.d >= from && x.d <= to).length; $('dcount').textContent = `${n} transactions in the plan period${o && !save ? ', averaging ' + money(o.avg) + ' a month' : ''}. Rule changes apply when you save.`; } else $('dcount').textContent = '';
 }
@@ -748,48 +836,101 @@ $('dform').addEventListener('submit', e => {
   e.preventDefault();
   const name = $('dname').value.trim(); if (!name) return;
   const g = $('dgroup').value, amt = parseFloat($('damt').value);
-  if ((g === 'save' || $('dmode').value === 'set') && !(amt >= 0)) { $('damt').focus(); return; }
+  const setOwn = $('dmode').value === 'set';
+  if (setOwn && !(amt >= 0)) { $('damt').focus(); return; }
   const isNew = !edit.id;
-  Object.assign(edit, { name, group: g, prio: g === 'flex' ? $('dprio').value : 'ess', lock: g === 'save' || $('dmode').value === 'set' ? amt : null });
+  Object.assign(edit, { name, group: g, prio: g === 'flex' ? $('dprio').value : 'ess', lock: setOwn ? amt : g === 'save' ? 0 : null, fromRec: g === 'save' && !setOwn });
+  if (!edit.fromRec) delete edit.fromRec;
   if (isNew) { edit.id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 20) + '-' + Math.random().toString(36).slice(2, 6); S.set.cats.push(edit); }
   else S.set.cats = S.set.cats.map(c => c.id === edit.id ? edit : c);
   dlg.close(); changed((isNew ? 'Add ' : 'Edit ') + name, 'set'); recalc();
 });
 
-/* ---------- log an expense ---------- */
-let xId = null, xCat = '';
-function openExp(id) {
-  const e = id ? APP.data.manual.find(x => x.id === id) : null; xId = e ? e.id : null;
+/* ---------- add or edit an entry (expense, income, saving, recurring) ---------- */
+let xm = { mode: 'new' }, xKind = 'expense', xCat = '';
+const kindOf = k => k === 'income' ? 'income' : saveCats().some(c => c.id === k) ? 'saving' : 'expense';
+function chipCats(kind) {
+  if (kind === 'income') return [];
+  if (kind === 'saving') return saveCats();
   const u = {}; APP.data.manual.slice(-200).forEach(x => { u[x.cat] = (u[x.cat] || 0) + 1; });
-  const cats = expenseCats().slice().sort((a, b) => (u[b.id] || 0) - (u[a.id] || 0) || (a.group === b.group ? 0 : a.group === 'flex' ? -1 : 1));
-  xCat = e ? e.cat : (cats[0] || {}).id || '';
-  $('x-title').textContent = e ? 'Edit expense' : 'Add expense';
-  $('x-amt').value = e ? String(e.amt) : ''; $('x-date').value = e ? e.d : today(); $('x-note').value = e ? e.note || '' : '';
-  $('x-cats').innerHTML = cats.map(c => `<button type="button" data-c="${esc(c.id)}" aria-pressed="${c.id === xCat}">${esc(c.name)}</button>`).join('');
-  $('x-del').style.visibility = e ? 'visible' : 'hidden'; $('x-msg').textContent = '';
-  showModal($('xdlg')); if (!e) setTimeout(() => $('x-amt').focus(), 60);
+  return expenseCats().slice().sort((a, b) => (u[b.id] || 0) - (u[a.id] || 0) || (a.group === b.group ? 0 : a.group === 'flex' ? -1 : 1));
 }
-$('fab').addEventListener('click', () => openExp(null)); $('addbtn').addEventListener('click', () => openExp(null));
+function drawChips() {
+  const cats = chipCats(xKind), editing = xm.mode === 'manual' || xm.mode === 'import';
+  if (xKind === 'income') xCat = 'income';
+  else if (!cats.some(c => c.id === xCat) && !(editing && xKind === 'expense' && (xCat === 'skip' || xCat === 'other'))) xCat = (cats[0] || {}).id || '';
+  let extra = '';
+  if (editing && xKind === 'expense') { if (xm.cat0 === 'other') extra += `<button type="button" data-c="other" aria-pressed="${xCat === 'other'}">Uncategorized</button>`; if (xm.mode === 'import') extra += `<button type="button" data-c="skip" aria-pressed="${xCat === 'skip'}">Not an expense</button>`; }
+  $('x-cats').innerHTML = cats.map(c => `<button type="button" data-c="${esc(c.id)}" aria-pressed="${c.id === xCat}">${esc(c.name)}</button>`).join('') + extra || (xKind === 'saving' ? '<span class="note">Add a savings category in Plan or Settings first.</span>' : '');
+  $('x-cats').hidden = xKind === 'income';
+  document.querySelectorAll('#x-kind button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === xKind));
+  const showRep = xm.mode === 'new' || xm.mode === 'rec';
+  $('x-repw').hidden = !showRep; $('x-endw').style.visibility = $('x-rep').value ? 'visible' : 'hidden';
+  $('x-dlab').textContent = showRep && $('x-rep').value ? (xm.mode === 'rec' ? 'Starts' : 'First date') : 'Date';
+}
+function openEntry(mode, id) {
+  xm = { mode, id }; let amt = '', d = today(), note = '', rep = '', end = '', title = 'Add entry', info = '';
+  xKind = 'expense'; xCat = '';
+  if (mode === 'manual') { const m = APP.data.manual.find(x => x.id === id); if (!m) return; amt = m.amt; d = m.d; note = m.note || ''; xCat = m.cat; xKind = kindOf(m.cat); title = 'Edit entry'; if (m.rec) info = 'Added by a recurring schedule. Changes here affect only this entry.'; }
+  if (mode === 'import') { const x = ROWS.find(r => r.id === id); if (!x) return; amt = Math.abs(x.a); d = x.d; note = x.n || ''; xCat = x.k; xKind = kindOf(x.k); title = 'Edit entry'; xm.ek = x.ek; xm.auto = x.auto; info = `From your import${x.h || x.c ? ' (' + [x.h, x.c].filter(Boolean).join(' · ') + ')' : ''}. Your changes stay even if you import the same file again.`; }
+  if (mode === 'rec') { const r = APP.data.rec.find(x => x.id === id); if (!r) return; amt = r.amt; d = r.start; note = r.note || ''; xCat = r.cat || ''; xKind = r.kind; rep = r.freq; end = r.end || ''; title = 'Edit recurring'; const nx = nextOcc(r), dn = r.done || 0; info = `${dn} entr${dn === 1 ? 'y' : 'ies'} added so far${nx ? '. Next: ' + nice(nx) : '. No more dates'}. Changes apply from the next date on; entries already added stay as they are.`; }
+  xm.cat0 = xCat;
+  $('x-title').textContent = title; $('x-amt').value = amt === '' ? '' : String(amt); $('x-date').value = d; $('x-note').value = note; $('x-rep').value = rep; $('x-end').value = end; $('x-info').textContent = info; $('x-msg').textContent = '';
+  $('x-rep').querySelector('option[value=""]').textContent = mode === 'rec' ? 'Stop repeating' : 'Doesn’t repeat';
+  $('x-del').hidden = mode === 'new'; $('x-del').textContent = mode === 'rec' ? 'Delete schedule' : 'Delete'; delete $('x-del').dataset.sure;
+  $('x-reset').hidden = !(mode === 'import' && (APP.data.ed[xm.ek] || APP.data.ov[id]));
+  drawChips(); showModal($('xdlg')); if (mode === 'new') setTimeout(() => $('x-amt').focus(), 60);
+}
+$('fab').addEventListener('click', () => openEntry('new')); $('addbtn').addEventListener('click', () => openEntry('new'));
+$('recadd').addEventListener('click', () => { openEntry('new'); $('x-rep').value = 'monthly'; $('x-title').textContent = 'Add recurring'; drawChips(); });
 $('x-close').addEventListener('click', () => $('xdlg').close());
+$('x-kind').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; xKind = b.dataset.k; drawChips(); });
+$('x-rep').addEventListener('change', drawChips);
 $('x-cats').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; xCat = b.dataset.c; $('x-cats').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
 $('xform').addEventListener('submit', e => {
   e.preventDefault();
-  const amt = Math.round(parseFloat(String($('x-amt').value).replace(/[$,\s]/g, '')) * 100) / 100, d = $('x-date').value, note = $('x-note').value.trim();
-  if (!(amt > 0)) { $('x-msg').textContent = 'Enter an amount.'; $('x-amt').focus(); return; }
-  if (!xCat) { $('x-msg').textContent = 'Pick a category.'; return; }
-  if (!d) { $('x-msg').textContent = 'Pick a date.'; return; }
-  if (xId) Object.assign(APP.data.manual.find(x => x.id === xId), { amt, d, cat: xCat, note });
-  else APP.data.manual.push({ id: uid('m'), d, amt, cat: xCat, note, at: Date.now() });
-  $('xdlg').close(); changed(xId ? 'Edit an expense' : 'Add an expense', 'data'); recalc();
-  touched = xCat; const alerts = check(ym(d)); touched = '';
-  if (!xId && !alerts.length) { const c = limitsNow().find(c => c.id === xCat), sp = spentIn(ym(d))[xCat] || 0; toast(`Added ${cents(amt)} to ${catName(xCat)}`, c && c.limit && ym(d) === ym(today()) ? `${money(Math.max(0, c.limit - sp))} left this month.` : ''); }
+  const amt = Math.round(parseFloat(String($('x-amt').value).replace(/[$,\s]/g, '')) * 100) / 100, d = $('x-date').value, note = $('x-note').value.trim(), rep = $('x-rep').value, end = $('x-end').value, mode = xm.mode;
+  const bad = t => { $('x-msg').textContent = t; };
+  if (!(amt > 0)) { bad('Enter an amount.'); $('x-amt').focus(); return; }
+  if (xKind !== 'income' && !xCat) { bad('Pick a category.'); return; }
+  if (!d) { bad('Pick a date.'); return; }
+  if (rep && end && end < d) { bad('The end date is before the first date.'); return; }
+  const cat = xKind === 'income' ? 'income' : xCat; let label = '', gen = 0;
+  if (mode === 'new' && rep) { const r = { id: uid('r'), kind: xKind, amt, cat: xKind === 'income' ? '' : xCat, note, freq: rep, start: d, end: end || '', done: 0 }; APP.data.rec.push(r); gen = generate(); label = 'Add recurring ' + recName(r); }
+  else if (mode === 'new') { APP.data.manual.push({ id: uid('m'), d, amt, cat, note, at: Date.now() }); label = xKind === 'income' ? 'Add income' : xKind === 'saving' ? 'Add a saving' : 'Add an expense'; }
+  else if (mode === 'manual') { Object.assign(APP.data.manual.find(x => x.id === xm.id), { amt, d, cat, note }); label = 'Edit an entry'; }
+  else if (mode === 'import') { const ed = { d, amt, note }; if (cat !== xm.auto) ed.cat = cat; APP.data.ed[xm.ek] = ed; delete APP.data.ov[xm.id]; label = 'Edit an entry'; }
+  else if (mode === 'rec') {
+    const r = APP.data.rec.find(x => x.id === xm.id); if (!r) return;
+    if (!rep) { APP.data.rec = APP.data.rec.filter(x => x !== r); label = 'Stop ' + recName(r); }
+    else {
+      const moved = r.start !== d || r.freq !== rep;
+      Object.assign(r, { kind: xKind, amt, cat: xKind === 'income' ? '' : xCat, note, freq: rep, start: d, end: end || '' });
+      if (moved) { let i = 0; while (i < 1000 && occ(r, i) <= today()) i++; r.done = i; }
+      gen = generate(); label = 'Edit ' + recName(r);
+    }
+  }
+  $('xdlg').close(); changed(label, 'data'); recalc();
+  const m0 = ym(today()); touched = cat; const alerts = check(m0); touched = '';
+  if (!alerts.length) {
+    if (mode === 'new' && rep) toast(`Repeats ${FREQ[rep]}`, gen ? `${gen} entr${gen === 1 ? 'y' : 'ies'} added up to today. The rest are added on their dates.` : `The first one is added on ${nice(d)}.`);
+    else if (mode === 'new' && xKind === 'expense') { const c = limitsNow().find(c => c.id === cat), sp = spentIn(ym(d))[cat] || 0; toast(`Added ${cents(amt)} to ${catName(cat)}`, c && c.limit && ym(d) === m0 ? `${money(Math.max(0, c.limit - sp))} left this month.` : ''); }
+    else if (mode === 'new') toast(xKind === 'income' ? `Added ${cents(amt)} of income` : `Saved ${cents(amt)} to ${catName(cat)}`);
+    else toast('Saved');
+  }
   render();
 });
 $('x-del').addEventListener('click', () => {
-  const i = APP.data.manual.findIndex(x => x.id === xId); if (i < 0) return;
-  const gone = APP.data.manual[i]; APP.data.manual.splice(i, 1); $('xdlg').close(); changed('Delete an expense', 'data'); recalc(); settle(ym(gone.d));
-  toast('Expense deleted', `${cents(gone.amt)} · ${catName(gone.cat)}`, 'Undo', undo);
+  const b = $('x-del'), mode = xm.mode;
+  if (mode === 'rec' && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; return; }
+  let label = 'Delete an entry';
+  if (mode === 'manual') APP.data.manual = APP.data.manual.filter(x => x.id !== xm.id);
+  else if (mode === 'import') { APP.data.ed[xm.ek] = { del: true }; delete APP.data.ov[xm.id]; }
+  else if (mode === 'rec') { const r = APP.data.rec.find(x => x.id === xm.id); APP.data.rec = APP.data.rec.filter(x => x.id !== xm.id); label = 'Delete schedule' + (r ? ' ' + recName(r) : ''); }
+  $('xdlg').close(); changed(label, 'data'); recalc(); settle(ym(today()));
+  toast(mode === 'rec' ? 'Schedule deleted' : 'Entry deleted', mode === 'rec' ? 'Entries it already added are still there.' : '', 'Undo', undo);
 });
+$('x-reset').addEventListener('click', () => { delete APP.data.ed[xm.ek]; delete APP.data.ov[xm.id]; $('xdlg').close(); changed('Undo edits to an entry', 'data'); recalc(); toast('Back to the original', 'This entry matches your import again.'); });
 
 /* ---------- spending view ---------- */
 let txRange = 'month', shown = 60;
@@ -800,33 +941,41 @@ function txBounds() {
   if (txRange === 'plan') return [from, to];
   return ['0000-00-00', '9999-99-99'];
 }
-function catOptions(sel, withSkip) { return expenseCats().map(c => `<option value="${esc(c.id)}"${c.id === sel ? ' selected' : ''}>${esc(c.name)}</option>`).join('') + (withSkip ? `<option value="skip"${sel === 'skip' ? ' selected' : ''}>Not an expense</option>` : '') + (sel === 'other' ? '<option value="other" selected>Uncategorized</option>' : ''); }
+function catOptions(sel) {
+  const o = c => `<option value="${esc(c.id)}"${c.id === sel ? ' selected' : ''}>${esc(c.name)}</option>`, sv = saveCats();
+  return expenseCats().map(o).join('') + (sv.length ? `<optgroup label="Savings">${sv.map(o).join('')}</optgroup>` : '') + `<option value="income"${sel === 'income' ? ' selected' : ''}>Income</option><option value="skip"${sel === 'skip' ? ' selected' : ''}>Not an expense</option>` + (sel === 'other' ? '<option value="other" selected>Uncategorized</option>' : '');
+}
 function renderTx() {
   document.querySelectorAll('#txr button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === txRange));
   const want = $('fc').dataset.want; delete $('fc').dataset.want; const fcv = want || $('fc').value || 'all';
-  $('fc').innerHTML = '<option value="all">All categories</option>' + expenseCats().map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('') + '<option value="other">Uncategorized</option><option value="skip">Not an expense</option>';
+  $('fc').innerHTML = '<option value="all">All categories</option>' + S.set.cats.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('') + '<option value="income">Income</option><option value="other">Uncategorized</option><option value="skip">Not an expense</option>';
   $('fc').value = [...$('fc').options].some(o => o.value === fcv) ? fcv : 'all';
   const [a, b] = txBounds(), q = $('q').value.trim().toLowerCase(), fc = $('fc').value;
   const list = ROWS.filter(x => x.d >= a && x.d <= b && (fc === 'all' ? x.k !== 'skip' : x.k === fc) && (!q || (x.n + ' ' + x.c + ' ' + x.h).toLowerCase().includes(q)));
-  const total = list.reduce((s, x) => s + (x.k === 'skip' ? 0 : -x.a), 0);
-  $('txsum').textContent = `${list.length.toLocaleString()} transactions${fc === 'all' ? '' : ' in ' + catName(fc)}${list.length ? ', totaling ' + money(total) : ''}.`;
-  $('txb').innerHTML = list.slice(0, shown).map(x => `<tr data-id="${esc(x.id)}"><td class="num c1" style="text-align:left">${esc(nice(x.d))}</td><td class="c2">${esc(x.n || '(no note)')}<span class="tag">${x.src === 'manual' ? 'Logged here' : esc([x.h, x.c].filter(Boolean).join(' · '))}${APP.data.ov[x.id] ? ' · moved by you' : ''}</span></td><td class="c3"><select aria-label="Category">${catOptions(x.k, true)}</select><span class="catname">${esc(catName(x.k))}</span></td><td class="num c4 ${x.a > 0 ? 'up' : ''}">${x.a > 0 ? '+' : ''}${cents(Math.abs(x.a))}</td><td class="c5">${x.src === 'manual' ? '<button class="sm" type="button" data-edit>Edit</button>' : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="mut">No transactions here yet.</td></tr>';
+  const sv = new Set(saveCats().map(c => c.id)), spent = list.reduce((s, x) => s + (x.k === 'skip' || x.k === 'income' || sv.has(x.k) ? 0 : -x.a), 0), inc = list.reduce((s, x) => s + (x.k === 'income' ? x.a : 0), 0);
+  $('txsum').textContent = `${list.length.toLocaleString()} transactions${fc === 'all' ? '' : ' in ' + catName(fc)}${spent ? ', ' + money(spent) + ' spent' : ''}${inc ? ', ' + money(inc) + ' income' : ''}.`;
+  $('txb').innerHTML = list.slice(0, shown).map(x => `<tr data-id="${esc(x.id)}"><td class="num c1" style="text-align:left">${esc(nice(x.d))}</td><td class="c2">${esc(x.n || '(no note)')}<span class="tag">${x.src === 'manual' ? (x.rec ? 'Recurring' : 'Logged here') : esc([x.h, x.c].filter(Boolean).join(' · '))}${x.edited ? ' · edited by you' : APP.data.ov[x.id] ? ' · moved by you' : ''}</span></td><td class="c3"><select aria-label="Category">${catOptions(x.k)}</select><span class="catname">${esc(catName(x.k))}</span></td><td class="num c4 ${x.a > 0 ? 'up' : ''}">${x.a > 0 ? '+' : ''}${cents(Math.abs(x.a))}</td><td class="c5"><button class="sm" type="button" data-edit>Edit</button></td></tr>`).join('') || '<tr><td colspan="5" class="mut">No transactions here yet.</td></tr>';
   $('more').style.display = list.length > shown ? '' : 'none';
   $('more').textContent = `Show more (${list.length - shown} left)`;
   $('datanote').textContent = ROWS.length ? `${ROWS.length.toLocaleString()} transactions, latest ${nice(ROWS[0].d)}` : 'No spending history yet';
+  const rs = APP.data.rec.slice().sort((a, b) => (nextOcc(a) || '9999') < (nextOcc(b) || '9999') ? -1 : 1);
+  $('reclist').innerHTML = rs.length ? rs.map(r => { const nx = nextOcc(r); return `<button type="button" class="recrow" data-rec="${esc(r.id)}"><span><b>${esc(recName(r))}</b><br><small class="mut">${r.kind === 'income' ? 'Income' : r.kind === 'saving' ? 'Saving · ' + esc(catName(r.cat)) : esc(catName(r.cat))} · ${FREQ[r.freq]}${nx ? ' · next ' + esc(nice(nx)) : ' · ended'}</small></span><b class="num ${r.kind === 'income' ? 'up' : ''}">${r.kind === 'income' ? '+' : ''}${cents(r.amt)}</b></button>`; }).join('') : '<p class="note">Nothing repeating yet. Add your rent, subscriptions, paycheck or a monthly saving with Add recurring, and each one is logged on its date.</p>';
+  const mi = monthlyOf('income'), me = monthlyOf('expense'), ms = monthlyOf('saving');
+  $('rectot').textContent = rs.length ? `A month: ${mi ? '+' + money(mi) + ' in · ' : ''}${money(me)} out${ms ? ' · ' + money(ms) + ' saved' : ''}` : '';
   $('imps').innerHTML = APP.data.imports.slice().sort((x, y) => y.at - x.at).map(bt => `<div><span>${esc(bt.name || 'Import')}: ${bt.rows.length.toLocaleString()} rows, ${esc(nice(bt.from))} to ${esc(nice(bt.to))}</span><button type="button" data-undo="${esc(bt.batch)}">Remove</button></div>`).join('');
 }
 $('txr').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { txRange = b.dataset.r; shown = 60; renderTx(); } });
 $('q').addEventListener('input', () => { shown = 60; renderTx(); });
 $('fc').addEventListener('change', () => { shown = 60; renderTx(); });
 $('more').addEventListener('click', () => { shown += 60; renderTx(); });
+$('reclist').addEventListener('click', e => { const b = e.target.closest('[data-rec]'); if (b) openEntry('rec', b.dataset.rec); });
 $('txb').addEventListener('change', e => {
   const tr = e.target.closest('tr'), x = ROWS.find(r => r.id === tr.dataset.id), v = e.target.value; if (!x) return;
   if (x.src === 'manual') { const m = APP.data.manual.find(m => m.id === x.mid); if (m) m.cat = v; }
-  else if (v === x.auto) delete APP.data.ov[x.id]; else APP.data.ov[x.id] = v;
+  else { const ed = Object.assign({}, APP.data.ed[x.ek]); if (v === x.auto) delete ed.cat; else ed.cat = v; if (Object.keys(ed).length) APP.data.ed[x.ek] = ed; else delete APP.data.ed[x.ek]; delete APP.data.ov[x.id]; }
   changed('Move a transaction to ' + catName(v), 'data'); recalc(); settle(ym(today()));
 });
-$('txb').addEventListener('click', e => { if (!e.target.matches('[data-edit]')) return; const x = ROWS.find(r => r.id === e.target.closest('tr').dataset.id); if (x) openExp(x.mid); });
+$('txb').addEventListener('click', e => { if (!e.target.matches('[data-edit]')) return; const x = ROWS.find(r => r.id === e.target.closest('tr').dataset.id); if (x) openEntry(x.src === 'manual' ? 'manual' : 'import', x.src === 'manual' ? x.mid : x.id); });
 
 let pending = null;
 async function readFile(f) {
@@ -853,9 +1002,9 @@ dz.addEventListener('click', e => {
   const P = pending; pending = null;
   APP.data.imports = APP.data.imports.filter(x => !(x.from >= P.from && x.to <= P.to)).concat({ batch: uid('b'), at: Date.now(), from: P.from, to: P.to, name: P.name, rows: P.rows });
   // An expense logged here that the bank export now contains (same date and amount) would count twice: drop it.
-  const have = new Set(P.rows.filter(r => r[4] < 0).map(r => r[0] + '|' + Math.round(-r[4] * 100)));
+  const have = new Set(P.rows.map(r => r[0] + '|' + Math.round(r[4] * 100)));
   const before = APP.data.manual.length;
-  APP.data.manual = APP.data.manual.filter(m => !(m.d >= P.from && m.d <= P.to && have.has(m.d + '|' + Math.round(m.amt * 100))));
+  APP.data.manual = APP.data.manual.filter(m => !(m.d >= P.from && m.d <= P.to && have.has(m.d + '|' + Math.round((m.cat === 'income' ? 1 : -1) * m.amt * 100))));
   const dup = before - APP.data.manual.length;
   changed('Import ' + P.name, 'data'); recalc(); settle(ym(today())); $('file').value = '';
   $('impmsg').textContent = `Imported ${P.rows.length.toLocaleString()} transactions.${dup ? ` Removed ${dup} expense${dup === 1 ? '' : 's'} you had logged here that the file already includes.` : ''}`;
@@ -876,8 +1025,38 @@ function renderSettings() {
   document.querySelectorAll('#a-how button').forEach(b => b.setAttribute('aria-pressed', b.dataset.how === A.how));
   $('a-rules').classList.toggle('dis', !A.on); $('a-cats').classList.toggle('dis', !A.on);
   $('a-warnp').disabled = !A.warn; $('a-pacep').disabled = !A.pace; $('a-totp').disabled = !A.total;
+  renderCats();
   $('a-cats').innerHTML = limitsNow().filter(c => c.group === 'flex' || A.fixed).map(c => `<div><span>${esc(c.name)}${c.limit ? '' : ' <span class="note">· no limit</span>'}</span><label class="sw"><input type="checkbox" data-mute="${esc(c.id)}" ${A.muted[c.id] ? '' : 'checked'} aria-label="Alerts for ${esc(c.name)}"><span></span></label></div>`).join('');
 }
+function renderCats() {
+  const grpSel = c => `<select data-grp="${esc(c.id)}" aria-label="List for ${esc(c.name)}"><option value="fixed"${c.group === 'fixed' ? ' selected' : ''}>Fixed</option><option value="flex"${c.group === 'flex' ? ' selected' : ''}>Flexible</option><option value="save"${c.group === 'save' ? ' selected' : ''}>Savings</option></select>`;
+  const row = c => `<div><input value="${esc(c.name)}" data-ren="${esc(c.id)}" maxlength="40" aria-label="Name of ${esc(c.name)}">${grpSel(c)}<button type="button" class="warn" data-cdel="${esc(c.id)}">Delete</button></div>`;
+  ['fixed', 'flex', 'save'].forEach(g => { $('cm-' + g).innerHTML = S.set.cats.filter(c => c.group === g).map(row).join('') || '<div><span class="note">None yet</span></div>'; });
+  $('cm-note').textContent = plan().locked ? `“${plan().name}” is locked: changes here wait in the banner at the top until you save them as a new plan.` : `Changes apply to the plan “${plan().name}”.`;
+}
+const catsEl = document.querySelector('.cmw');
+catsEl.addEventListener('change', e => {
+  const t = e.target, rid = t.dataset.ren, gid = t.dataset.grp;
+  if (rid) { const c = S.set.cats.find(x => x.id === rid), n = t.value.trim(); if (!c || !n || n === c.name) { t.value = c ? c.name : ''; return; } const old = c.name; c.name = n; changed(`Rename ${old} to ${n}`, 'set'); recalc(); toast('Renamed', `${old} is now ${n}.`); }
+  if (gid) { const c = S.set.cats.find(x => x.id === gid); if (!c) return; c.group = t.value; if (c.group === 'save') { if (!isSet(c)) c.lock = 0; } else { delete c.fromRec; if (c.group === 'flex' && !c.prio) c.prio = 'disc'; } changed(`Move ${c.name}`, 'set'); recalc(); }
+});
+catsEl.addEventListener('click', e => {
+  const id = e.target.dataset.cdel;
+  if (id) {
+    const b = e.target; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure?'; return; }
+    const c = S.set.cats.find(x => x.id === id); if (!c) return; const n = ROWS.filter(x => x.k === id).length;
+    S.set.cats = S.set.cats.filter(x => x.id !== id); changed('Delete ' + c.name, 'set'); recalc();
+    toast(`Deleted ${c.name}`, n ? `${n} transaction${n === 1 ? '' : 's'} moved to Uncategorized.` : '', 'Undo', undo); return;
+  }
+  if (e.target.id === 'cm-add') {
+    const n = $('cm-name').value.trim(), g = $('cm-group').value; if (!n) { $('cm-name').focus(); return; }
+    if (S.set.cats.some(c => c.name.toLowerCase() === n.toLowerCase())) { toast('That name is taken', 'Pick a different name.'); return; }
+    S.set.cats.push({ id: n.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 20) + '-' + Math.random().toString(36).slice(2, 6), name: n, group: g, prio: g === 'flex' ? 'disc' : 'ess', lock: g === 'save' ? 0 : null, rules: [] });
+    $('cm-name').value = ''; changed('Add ' + n, 'set'); recalc();
+    toast(`Added ${n}`, g === 'save' ? 'Set its monthly amount in Plan.' : 'Log entries to it, or open it in Plan to add rules or a limit.');
+  }
+});
+$('cm-name').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('cm-add').click(); } });
 const bind = (id, key) => $(id).addEventListener('change', () => { APP.al[key] = $(id).checked; writeStore(); renderSettings(); });
 bind('a-on', 'on'); bind('a-warn', 'warn'); bind('a-over', 'over'); bind('a-rep', 'repeat'); bind('a-pace', 'pace'); bind('a-tot', 'total'); bind('a-fix', 'fixed');
 const slide = (id, key, unit) => { $(id).addEventListener('input', () => { APP.al[key] = +$(id).value; $(id.replace(/p$/, 'v')).textContent = $(id).value + unit; }); $(id).addEventListener('change', () => { settle(ym(today())); writeStore(); }); };
@@ -899,7 +1078,7 @@ const csvq = (v, sep) => { const s = String(v ?? ''); return /["\n\r]/.test(s) |
 const stamp = () => `${safeName(plan().name)} ${from} to ${to}`;
 const gn = { fixed: 'Fixed costs', flex: 'Flexible spending', save: 'Savings' };
 function xlsxData() {
-  const st = S.set, m = v => ({ v: Math.round(v), s: 'money' }), bm = v => ({ v: Math.round(v), s: 'boldMoney' }), b = v => ({ v, s: 'bold' });
+  const st = E, m = v => ({ v: Math.round(v), s: 'money' }), bm = v => ({ v: Math.round(v), s: 'boldMoney' }), b = v => ({ v, s: 'bold' });
   const sum = [[b('Budget plan'), plan().name], ['Period', `${nice(from)} to ${nice(to)}`], ['Months', +R.months.toFixed(2)], [], ['', b('With limits'), b('At average spending')], ['Salary', m(st.salary), m(st.salary)], ['Fixed costs', m(R.fixed), m(R.paceFixed)], ['Flexible spending', m(R.flex), m(R.paceFlex)], ['Savings', m(R.save), m(R.save)], [b('Left over'), bm(R.left), bm(R.paceLeft)], [], ['Cushion to keep', m(st.cushion)], ['Deepest cut to discretionary spending', { v: st.maxCut / 100, s: 'pct' }]];
   const lim = [[b('List'), b('Category'), b('Type'), b('Average per month'), b('Limit per month'), b('Set by you'), b('Limit minus average')]];
   ['fixed', 'flex', 'save'].forEach(g => { const rows = R.out.filter(o => o.c.group === g); rows.forEach(o => lim.push([gn[g], o.c.name, g === 'flex' ? (o.c.prio === 'disc' ? 'Discretionary' : 'Essential') : '', g === 'save' ? '' : m(o.avg), m(o.limit), isSet(o.c) ? 'Yes' : '', g === 'save' ? '' : m(o.limit - o.avg)])); lim.push([b(gn[g] + ' total'), '', '', g === 'save' ? '' : bm(rows.reduce((s, o) => s + o.avg, 0)), bm(rows.reduce((s, o) => s + o.limit, 0)), '', '']); });
@@ -924,7 +1103,7 @@ document.querySelector('#v-settings').addEventListener('click', async e => {
     let r;
     if (k === 'xlsx') r = await deliver(`Budget ${stamp()}.xlsx`, xlsxData(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     else if (k === 'limits') r = await deliver(`Budget limits ${stamp()}.csv`, '﻿' + [['List', 'Category', 'Type', 'Average per month', 'Limit per month', 'Set by you', 'Limit minus average']].concat(R.out.map(o => [gn[o.c.group], o.c.name, o.c.group === 'flex' ? (o.c.prio === 'disc' ? 'Discretionary' : 'Essential') : '', o.c.group === 'save' ? '' : Math.round(o.avg), o.limit, isSet(o.c) ? 'Yes' : '', o.c.group === 'save' ? '' : Math.round(o.limit - o.avg)])).map(x => x.map(v => csvq(v, ',')).join(',')).join('\r\n'), 'text/csv');
-    else r = await deliver(`Transactions ${today()}.csv`, '﻿' + [['Date', 'Head category', 'Category', 'Note', 'Amount', 'Currency']].concat(ROWS.slice().reverse().map(x => [x.d, x.src === 'manual' ? 'Logged in app' : x.h, x.src === 'manual' ? catName(x.k) : x.c, x.n, x.a, 'USD'])).map(x => x.map(v => csvq(v, ';')).join(';')).join('\r\n'), 'text/csv');
+    else r = await deliver(`Transactions ${today()}.csv`, '﻿' + [['Date', 'Head category', 'Category', 'Note', 'Amount', 'Currency']].concat(ROWS.slice().reverse().map(x => [x.d, x.src === 'manual' ? (x.k === 'income' ? 'Income' : kindOf(x.k) === 'saving' ? 'Savings' : 'Logged in app') : x.h, x.src === 'manual' || x.edited ? catName(x.k) : x.c, x.n, x.a, 'USD'])).map(x => x.map(v => csvq(v, ';')).join(';')).join('\r\n'), 'text/csv');
     $('xmsg').textContent = r === 'cancel' ? '' : r === 'shared' ? 'Done.' : 'Your file is downloading. Check your Downloads folder.';
   } catch (err) { $('xmsg').textContent = 'That export did not work: ' + (err.message || err); }
 });
@@ -940,7 +1119,7 @@ $('d-file').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const d = JSON.parse(await f.text()); if (!d || !d.plans || !d.data) throw new Error('That isn’t a backup from this app.');
-    APP = normalize(d); draft = false; S.set = clone(plan().set); writeStore(); resetHist(); recalc(); showDraft(); idle();
+    APP = normalize(d); draft = false; S.set = clone(plan().set); generate(); writeStore(); resetHist(); recalc(); showDraft(); idle();
     const n = ROWS.length; toast('Backup restored', `${n.toLocaleString()} transactions and ${Object.keys(APP.plans).length} plan${Object.keys(APP.plans).length === 1 ? '' : 's'}.`);
     $('d-msg').textContent = 'Backup restored.';
   } catch (err) { const m = err.message && !/JSON/.test(err.message) ? err.message : 'That file could not be read as a backup.'; $('d-msg').textContent = m; toast('Restore did not work', m); }
@@ -951,8 +1130,10 @@ $('d-del').addEventListener('click', () => {
 });
 
 /* ---------- start ---------- */
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { settle(ym(today())); recalc(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; const n = generate(); if (n) changed('Add recurring entries', 'data'); settle(ym(today())); recalc(); if (n) check(ym(today())); });
+const g0 = generate(); if (g0) writeStore();
 recalc(); resetHist(); idle(); go('month');
+if (g0) { const al = check(ym(today())); if (!al.length) toast('Recurring entries added', `${g0} entr${g0 === 1 ? 'y' : 'ies'} came due since you last opened the app.`); }
 if (!storeOk) toast('This browser isn’t saving', 'Use Back up in Settings before you close the app, or open it from your Home Screen.');
 }
 </script>
